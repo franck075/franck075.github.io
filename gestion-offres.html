@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Offres Immobilières</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; color: #333; }
+
+        /* Header */
+        .header { background: linear-gradient(135deg, #1a237e, #0d47a1); color: #fff; padding: 20px 30px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+        .header h1 { font-size: 1.5rem; }
+        .header .subtitle { font-size: .85rem; opacity: .8; margin-top: 4px; }
+        .header .stats { display: flex; gap: 20px; }
+        .stat-box { text-align: center; background: rgba(255,255,255,.15); border-radius: 8px; padding: 8px 16px; }
+        .stat-box .num { font-size: 1.4rem; font-weight: 700; }
+        .stat-box .label { font-size: .7rem; text-transform: uppercase; opacity: .8; }
+
+        /* Tabs */
+        .tabs { display: flex; background: #fff; border-bottom: 2px solid #e0e0e0; padding: 0 20px; }
+        .tab { padding: 14px 24px; cursor: pointer; font-weight: 600; color: #666; border-bottom: 3px solid transparent; transition: all .2s; }
+        .tab:hover { color: #1a237e; }
+        .tab.active { color: #1a237e; border-bottom-color: #1a237e; }
+
+        /* Container */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Cards */
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 24px; margin-bottom: 20px; }
+        .card h2 { font-size: 1.2rem; margin-bottom: 16px; color: #1a237e; }
+
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label { font-weight: 600; margin-bottom: 6px; font-size: .85rem; color: #555; }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 10px 14px; border: 1px solid #d0d0d0; border-radius: 8px; font-size: .95rem;
+            transition: border-color .2s; font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: #1a237e; box-shadow: 0 0 0 3px rgba(26,35,126,.1);
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+
+        /* Buttons */
+        .btn { padding: 10px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .9rem; transition: all .2s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: #1a237e; color: #fff; }
+        .btn-primary:hover { background: #0d1b6e; }
+        .btn-success { background: #2e7d32; color: #fff; }
+        .btn-success:hover { background: #1b5e20; }
+        .btn-danger { background: #c62828; color: #fff; }
+        .btn-danger:hover { background: #b71c1c; }
+        .btn-warning { background: #ef6c00; color: #fff; }
+        .btn-warning:hover { background: #e65100; }
+        .btn-outline { background: transparent; color: #1a237e; border: 2px solid #1a237e; }
+        .btn-outline:hover { background: #1a237e; color: #fff; }
+        .btn-sm { padding: 6px 14px; font-size: .8rem; }
+        .form-actions { margin-top: 16px; display: flex; gap: 10px; }
+
+        /* Table */
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f5f5f5; padding: 12px 14px; text-align: left; font-size: .8rem; text-transform: uppercase; color: #666; border-bottom: 2px solid #e0e0e0; }
+        td { padding: 12px 14px; border-bottom: 1px solid #eee; font-size: .9rem; vertical-align: top; }
+        tr:hover { background: #f9f9ff; }
+
+        /* Badges */
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+        .badge-disponible { background: #e8f5e9; color: #2e7d32; }
+        .badge-vendu { background: #ffebee; color: #c62828; }
+        .badge-reserve { background: #fff3e0; color: #ef6c00; }
+        .badge-terrain { background: #e3f2fd; color: #1565c0; }
+        .badge-appartement { background: #f3e5f5; color: #7b1fa2; }
+        .badge-supprime { background: #fafafa; color: #999; }
+
+        /* Filters */
+        .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+        .filters input, .filters select { padding: 8px 12px; border: 1px solid #d0d0d0; border-radius: 8px; font-size: .85rem; }
+        .filters input { min-width: 200px; }
+
+        /* Image Upload */
+        .upload-zone { border: 2px dashed #ccc; border-radius: 12px; padding: 40px; text-align: center; cursor: pointer; transition: all .2s; background: #fafafa; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #1a237e; background: #f0f0ff; }
+        .upload-zone p { color: #888; margin-bottom: 8px; }
+        .upload-zone .limit-info { font-size: .8rem; color: #999; }
+        .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
+        .image-card { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.1); position: relative; }
+        .image-card img { width: 100%; height: 150px; object-fit: cover; }
+        .image-card .image-info { padding: 10px; font-size: .8rem; }
+        .image-card .image-info .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .image-card .image-info .size { color: #888; margin-top: 2px; }
+        .image-card .delete-img { position: absolute; top: 6px; right: 6px; background: rgba(198,40,40,.9); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+        .compression-info { background: #e8f5e9; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: .85rem; color: #2e7d32; }
+
+        /* Notification panel */
+        .notif-panel { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 24px; margin-bottom: 20px; }
+        .notif-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+        .notif-dot.ajout { background: #2e7d32; }
+        .notif-dot.suppression { background: #c62828; }
+        .notif-dot.modification { background: #ef6c00; }
+        .notif-text { flex: 1; }
+        .notif-text .notif-title { font-weight: 600; font-size: .9rem; }
+        .notif-text .notif-date { font-size: .75rem; color: #999; margin-top: 2px; }
+        .notif-text .notif-desc { font-size: .85rem; color: #555; margin-top: 4px; }
+        .empty-state { text-align: center; padding: 40px; color: #999; }
+
+        /* Toast */
+        .toast { position: fixed; top: 20px; right: 20px; background: #333; color: #fff; padding: 14px 24px; border-radius: 8px; z-index: 1000; opacity: 0; transform: translateY(-10px); transition: all .3s; font-size: .9rem; max-width: 400px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #2e7d32; }
+        .toast.error { background: #c62828; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 999; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: #fff; border-radius: 12px; padding: 24px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal h3 { margin-bottom: 16px; color: #1a237e; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+        /* Progress bar */
+        .progress-bar { width: 100%; height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; background: #1a237e; border-radius: 3px; transition: width .3s; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 12px; text-align: center; }
+            .form-grid { grid-template-columns: 1fr; }
+            .filters { flex-direction: column; }
+            .tabs { overflow-x: auto; }
+            .tab { padding: 12px 16px; font-size: .85rem; white-space: nowrap; }
+            .image-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <div>
+        <h1>Gestion des Offres Immobilières</h1>
+        <div class="subtitle">Système de notification pour l'agence web</div>
+    </div>
+    <div class="stats">
+        <div class="stat-box">
+            <div class="num" id="stat-total">0</div>
+            <div class="label">Total offres</div>
+        </div>
+        <div class="stat-box">
+            <div class="num" id="stat-disponible">0</div>
+            <div class="label">Disponibles</div>
+        </div>
+        <div class="stat-box">
+            <div class="num" id="stat-supprime">0</div>
+            <div class="label">À supprimer</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <div class="tab active" data-tab="offres">Offres</div>
+    <div class="tab" data-tab="ajouter">Ajouter une offre</div>
+    <div class="tab" data-tab="images">Images des terrains</div>
+    <div class="tab" data-tab="notifications">Notifications agence</div>
+</div>
+
+<div class="container">
+
+    <!-- Tab: Liste des offres -->
+    <div class="tab-content active" id="tab-offres">
+        <div class="card">
+            <h2>Liste des offres</h2>
+            <div class="filters">
+                <input type="text" id="filter-search" placeholder="Rechercher (localisation, description...)">
+                <select id="filter-type">
+                    <option value="">Tous les types</option>
+                    <option value="terrain">Terrain</option>
+                    <option value="appartement">Appartement</option>
+                </select>
+                <select id="filter-statut">
+                    <option value="">Tous les statuts</option>
+                    <option value="disponible">Disponible</option>
+                    <option value="reserve">Réservé</option>
+                    <option value="vendu">Vendu</option>
+                    <option value="supprime">À supprimer</option>
+                </select>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Propriété</th>
+                            <th>Localisation</th>
+                            <th>Description</th>
+                            <th>Prix (FCFA)</th>
+                            <th>Superficie</th>
+                            <th>Rentabilité</th>
+                            <th>Statut juridique</th>
+                            <th>État</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="offres-tbody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="offres-empty" style="display:none;">Aucune offre enregistrée. Ajoutez votre première offre !</div>
+        </div>
+    </div>
+
+    <!-- Tab: Ajouter une offre -->
+    <div class="tab-content" id="tab-ajouter">
+        <div class="card">
+            <h2 id="form-title">Ajouter une nouvelle offre</h2>
+            <form id="offre-form">
+                <input type="hidden" id="offre-id">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="propriete">Type de propriété *</label>
+                        <select id="propriete" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="terrain">Terrain</option>
+                            <option value="appartement">Appartement</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="localisation">Localisation *</label>
+                        <input type="text" id="localisation" placeholder="Ex: Cocody, Abidjan" required>
+                    </div>
+                    <div class="form-group full">
+                        <label for="description">Description *</label>
+                        <textarea id="description" placeholder="Décrivez le bien immobilier..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="prix">Prix (FCFA) *</label>
+                        <input type="number" id="prix" placeholder="Ex: 25000000" required min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="superficie">Superficie (m²) *</label>
+                        <input type="text" id="superficie" placeholder="Ex: 500 m²" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="rentabilite">Rentabilité</label>
+                        <input type="text" id="rentabilite" placeholder="Ex: 8% par an">
+                    </div>
+                    <div class="form-group">
+                        <label for="statut-juridique">Statut juridique *</label>
+                        <select id="statut-juridique" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="ACD">ACD (Arrêté de Concession Définitive)</option>
+                            <option value="Titre foncier">Titre foncier</option>
+                            <option value="Lettre d'attribution">Lettre d'attribution</option>
+                            <option value="Permis d'habiter">Permis d'habiter</option>
+                            <option value="Attestation villageoise">Attestation villageoise</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-submit">Ajouter l'offre</button>
+                    <button type="button" class="btn btn-outline" id="btn-cancel" style="display:none;" onclick="resetForm()">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tab: Images des terrains -->
+    <div class="tab-content" id="tab-images">
+        <div class="card">
+            <h2>Images des terrains</h2>
+            <div class="compression-info">
+                Compression automatique activée : les images sont redimensionnées à 1920px max et compressées en JPEG qualité 82%. Une image de 8 Mo sera ramenée à environ 200-400 Ko.
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="image-offre-select">Associer à une offre de terrain</label>
+                <select id="image-offre-select">
+                    <option value="">-- Images générales (non associées) --</option>
+                </select>
+            </div>
+
+            <div class="upload-zone" id="upload-zone">
+                <p><strong>Glissez-déposez vos images ici</strong></p>
+                <p>ou cliquez pour sélectionner</p>
+                <p class="limit-info">Formats : JPG, PNG, WebP | Limite : 10 Mo par image</p>
+                <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none;">
+            </div>
+
+            <div id="upload-progress" style="display:none; margin-top: 12px;">
+                <span id="upload-progress-text">Compression en cours...</span>
+                <div class="progress-bar"><div class="progress-fill" id="upload-progress-fill" style="width:0%"></div></div>
+            </div>
+
+            <div class="image-grid" id="image-grid"></div>
+            <div class="empty-state" id="images-empty" style="display:none;">Aucune image uploadée.</div>
+        </div>
+    </div>
+
+    <!-- Tab: Notifications -->
+    <div class="tab-content" id="tab-notifications">
+        <div class="card">
+            <h2>Notifications pour l'agence web</h2>
+            <p style="margin-bottom: 16px; color: #666; font-size: .9rem;">
+                Historique des actions effectuées. L'agence web peut consulter cette liste pour savoir quelles offres ajouter ou supprimer du site.
+            </p>
+            <div class="filters" style="margin-bottom: 12px;">
+                <select id="filter-notif">
+                    <option value="">Toutes les notifications</option>
+                    <option value="ajout">Ajouts</option>
+                    <option value="suppression">Suppressions</option>
+                    <option value="modification">Modifications</option>
+                </select>
+                <button class="btn btn-danger btn-sm" onclick="clearNotifications()">Vider les notifications</button>
+            </div>
+            <div id="notif-list"></div>
+            <div class="empty-state" id="notif-empty" style="display:none;">Aucune notification.</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal de confirmation -->
+<div class="modal-overlay" id="modal-confirm">
+    <div class="modal">
+        <h3 id="modal-title">Confirmer la suppression</h3>
+        <p id="modal-message">Voulez-vous vraiment marquer cette offre pour suppression ?</p>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal()">Annuler</button>
+            <button class="btn btn-danger" id="modal-confirm-btn">Confirmer</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== DATA STORE =====================
+const STORAGE_KEY = 'immo_offres';
+const NOTIF_KEY = 'immo_notifications';
+const IMAGES_KEY = 'immo_images';
+
+function getOffres() {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+}
+function saveOffres(offres) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(offres));
+}
+function getNotifications() {
+    return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]');
+}
+function saveNotifications(notifs) {
+    localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs));
+}
+function getImages() {
+    return JSON.parse(localStorage.getItem(IMAGES_KEY) || '[]');
+}
+function saveImages(images) {
+    localStorage.setItem(IMAGES_KEY, JSON.stringify(images));
+}
+
+// ===================== TABS =====================
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'images') loadImageOffreSelect();
+    });
+});
+
+// ===================== TOAST =====================
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ===================== MODAL =====================
+let modalCallback = null;
+function openModal(title, message, callback) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-message').textContent = message;
+    document.getElementById('modal-confirm').classList.add('show');
+    modalCallback = callback;
+}
+function closeModal() {
+    document.getElementById('modal-confirm').classList.remove('show');
+    modalCallback = null;
+}
+document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+    if (modalCallback) modalCallback();
+    closeModal();
+});
+
+// ===================== FORMAT =====================
+function formatPrix(n) {
+    return Number(n).toLocaleString('fr-FR') + ' FCFA';
+}
+function formatDate(d) {
+    return new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+// ===================== NOTIFICATIONS =====================
+function addNotification(type, title, desc) {
+    const notifs = getNotifications();
+    notifs.unshift({ id: generateId(), type, title, desc, date: new Date().toISOString() });
+    saveNotifications(notifs);
+    renderNotifications();
+}
+function clearNotifications() {
+    openModal('Vider les notifications', 'Voulez-vous vraiment supprimer toutes les notifications ?', () => {
+        saveNotifications([]);
+        renderNotifications();
+        showToast('Notifications vidées');
+    });
+}
+function renderNotifications() {
+    const notifs = getNotifications();
+    const filter = document.getElementById('filter-notif').value;
+    const filtered = filter ? notifs.filter(n => n.type === filter) : notifs;
+    const list = document.getElementById('notif-list');
+    const empty = document.getElementById('notif-empty');
+
+    if (filtered.length === 0) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+    empty.style.display = 'none';
+    list.innerHTML = filtered.map(n => `
+        <div class="notif-item">
+            <div class="notif-dot ${n.type}"></div>
+            <div class="notif-text">
+                <div class="notif-title">${escapeHtml(n.title)}</div>
+                <div class="notif-date">${formatDate(n.date)}</div>
+                <div class="notif-desc">${escapeHtml(n.desc)}</div>
+            </div>
+        </div>
+    `).join('');
+}
+document.getElementById('filter-notif').addEventListener('change', renderNotifications);
+
+// ===================== OFFRES =====================
+function renderOffres() {
+    const offres = getOffres();
+    const search = document.getElementById('filter-search').value.toLowerCase();
+    const typeFilter = document.getElementById('filter-type').value;
+    const statutFilter = document.getElementById('filter-statut').value;
+
+    let filtered = offres;
+    if (search) filtered = filtered.filter(o =>
+        o.localisation.toLowerCase().includes(search) ||
+        o.description.toLowerCase().includes(search) ||
+        o.propriete.toLowerCase().includes(search)
+    );
+    if (typeFilter) filtered = filtered.filter(o => o.propriete === typeFilter);
+    if (statutFilter) filtered = filtered.filter(o => o.etat === statutFilter);
+
+    const tbody = document.getElementById('offres-tbody');
+    const empty = document.getElementById('offres-empty');
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+    } else {
+        empty.style.display = 'none';
+        tbody.innerHTML = filtered.map(o => `
+            <tr>
+                <td><span class="badge badge-${o.propriete}">${o.propriete === 'terrain' ? 'Terrain' : 'Appartement'}</span></td>
+                <td>${escapeHtml(o.localisation)}</td>
+                <td style="max-width:200px;">${escapeHtml(o.description)}</td>
+                <td style="white-space:nowrap;">${formatPrix(o.prix)}</td>
+                <td>${escapeHtml(o.superficie)}</td>
+                <td>${escapeHtml(o.rentabilite || '-')}</td>
+                <td>${escapeHtml(o.statutJuridique)}</td>
+                <td><span class="badge badge-${o.etat}">${o.etat === 'disponible' ? 'Disponible' : o.etat === 'reserve' ? 'Réservé' : o.etat === 'vendu' ? 'Vendu' : 'À supprimer'}</span></td>
+                <td style="white-space:nowrap;">
+                    <button class="btn btn-primary btn-sm" onclick="editOffre('${o.id}')">Modifier</button>
+                    ${o.etat !== 'supprime' ? `<button class="btn btn-danger btn-sm" onclick="demanderSuppression('${o.id}')">Supprimer</button>` : `<button class="btn btn-success btn-sm" onclick="restaurerOffre('${o.id}')">Restaurer</button>`}
+                </td>
+            </tr>
+        `).join('');
+    }
+    updateStats();
+}
+
+function updateStats() {
+    const offres = getOffres();
+    document.getElementById('stat-total').textContent = offres.length;
+    document.getElementById('stat-disponible').textContent = offres.filter(o => o.etat === 'disponible').length;
+    document.getElementById('stat-supprime').textContent = offres.filter(o => o.etat === 'supprime').length;
+}
+
+// Form submit
+document.getElementById('offre-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const id = document.getElementById('offre-id').value;
+    const data = {
+        propriete: document.getElementById('propriete').value,
+        localisation: document.getElementById('localisation').value,
+        description: document.getElementById('description').value,
+        prix: document.getElementById('prix').value,
+        superficie: document.getElementById('superficie').value,
+        rentabilite: document.getElementById('rentabilite').value,
+        statutJuridique: document.getElementById('statut-juridique').value,
+    };
+
+    const offres = getOffres();
+    if (id) {
+        const idx = offres.findIndex(o => o.id === id);
+        if (idx !== -1) {
+            offres[idx] = { ...offres[idx], ...data, modifiedAt: new Date().toISOString() };
+            saveOffres(offres);
+            addNotification('modification', `Offre modifiée : ${data.propriete} à ${data.localisation}`, `Prix: ${formatPrix(data.prix)} | Superficie: ${data.superficie}`);
+            showToast('Offre modifiée avec succès');
+        }
+    } else {
+        const newOffre = { id: generateId(), ...data, etat: 'disponible', createdAt: new Date().toISOString() };
+        offres.push(newOffre);
+        saveOffres(offres);
+        addNotification('ajout', `Nouvelle offre : ${data.propriete} à ${data.localisation}`, `Prix: ${formatPrix(data.prix)} | Superficie: ${data.superficie}`);
+        showToast('Offre ajoutée avec succès');
+    }
+    resetForm();
+    renderOffres();
+    // Switch to offres tab
+    document.querySelector('.tab[data-tab="offres"]').click();
+});
+
+function editOffre(id) {
+    const offres = getOffres();
+    const o = offres.find(o => o.id === id);
+    if (!o) return;
+    document.getElementById('offre-id').value = o.id;
+    document.getElementById('propriete').value = o.propriete;
+    document.getElementById('localisation').value = o.localisation;
+    document.getElementById('description').value = o.description;
+    document.getElementById('prix').value = o.prix;
+    document.getElementById('superficie').value = o.superficie;
+    document.getElementById('rentabilite').value = o.rentabilite || '';
+    document.getElementById('statut-juridique').value = o.statutJuridique;
+    document.getElementById('form-title').textContent = 'Modifier l\'offre';
+    document.getElementById('btn-submit').textContent = 'Enregistrer les modifications';
+    document.getElementById('btn-cancel').style.display = 'inline-flex';
+    document.querySelector('.tab[data-tab="ajouter"]').click();
+}
+
+function demanderSuppression(id) {
+    const offres = getOffres();
+    const o = offres.find(o => o.id === id);
+    if (!o) return;
+    openModal(
+        'Demander la suppression',
+        `Voulez-vous notifier l'agence web de supprimer l'offre "${o.propriete} à ${o.localisation}" du site ?`,
+        () => {
+            o.etat = 'supprime';
+            o.deletedAt = new Date().toISOString();
+            saveOffres(offres);
+            addNotification('suppression', `Suppression demandée : ${o.propriete} à ${o.localisation}`, `Prix: ${formatPrix(o.prix)} | L'agence doit retirer cette offre du site.`);
+            renderOffres();
+            showToast('Demande de suppression envoyée à l\'agence');
+        }
+    );
+}
+
+function restaurerOffre(id) {
+    const offres = getOffres();
+    const o = offres.find(o => o.id === id);
+    if (!o) return;
+    o.etat = 'disponible';
+    delete o.deletedAt;
+    saveOffres(offres);
+    addNotification('ajout', `Offre restaurée : ${o.propriete} à ${o.localisation}`, `Cette offre est de nouveau disponible.`);
+    renderOffres();
+    showToast('Offre restaurée');
+}
+
+function resetForm() {
+    document.getElementById('offre-form').reset();
+    document.getElementById('offre-id').value = '';
+    document.getElementById('form-title').textContent = 'Ajouter une nouvelle offre';
+    document.getElementById('btn-submit').textContent = 'Ajouter l\'offre';
+    document.getElementById('btn-cancel').style.display = 'none';
+}
+
+// Filters
+document.getElementById('filter-search').addEventListener('input', renderOffres);
+document.getElementById('filter-type').addEventListener('change', renderOffres);
+document.getElementById('filter-statut').addEventListener('change', renderOffres);
+
+// ===================== IMAGE UPLOAD =====================
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
+const MAX_WIDTH = 1920;
+const JPEG_QUALITY = 0.82;
+
+function compressImage(file) {
+    return new Promise((resolve, reject) => {
+        if (file.size > MAX_FILE_SIZE) {
+            reject(new Error(`Le fichier "${file.name}" dépasse la limite de 10 Mo (${(file.size / 1024 / 1024).toFixed(1)} Mo)`));
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+                if (width > MAX_WIDTH) {
+                    height = Math.round(height * MAX_WIDTH / width);
+                    width = MAX_WIDTH;
+                }
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const compressedDataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+                const compressedSize = Math.round((compressedDataUrl.length - 'data:image/jpeg;base64,'.length) * 3 / 4);
+                resolve({
+                    id: generateId(),
+                    name: file.name,
+                    originalSize: file.size,
+                    compressedSize: compressedSize,
+                    width: width,
+                    height: height,
+                    dataUrl: compressedDataUrl,
+                    offreId: document.getElementById('image-offre-select').value || null,
+                    uploadedAt: new Date().toISOString()
+                });
+            };
+            img.onerror = () => reject(new Error(`Impossible de charger l'image "${file.name}"`));
+            img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error(`Erreur de lecture du fichier "${file.name}"`));
+        reader.readAsDataURL(file);
+    });
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' o';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' Ko';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' Mo';
+}
+
+async function handleFiles(files) {
+    const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (imageFiles.length === 0) { showToast('Aucune image valide sélectionnée', 'error'); return; }
+
+    const progressDiv = document.getElementById('upload-progress');
+    const progressFill = document.getElementById('upload-progress-fill');
+    const progressText = document.getElementById('upload-progress-text');
+    progressDiv.style.display = 'block';
+
+    const images = getImages();
+    let done = 0;
+    for (const file of imageFiles) {
+        try {
+            progressText.textContent = `Compression de ${file.name}...`;
+            progressFill.style.width = ((done / imageFiles.length) * 100) + '%';
+            const compressed = await compressImage(file);
+            images.push(compressed);
+            done++;
+        } catch (err) {
+            showToast(err.message, 'error');
+            done++;
+        }
+    }
+    progressFill.style.width = '100%';
+    progressText.textContent = 'Terminé !';
+    setTimeout(() => { progressDiv.style.display = 'none'; progressFill.style.width = '0%'; }, 1500);
+
+    saveImages(images);
+    renderImages();
+    showToast(`${done} image(s) uploadée(s) avec compression`);
+}
+
+// Upload zone events
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', e => { handleFiles(e.target.files); fileInput.value = ''; });
+
+function deleteImage(id) {
+    openModal('Supprimer l\'image', 'Voulez-vous vraiment supprimer cette image ?', () => {
+        const images = getImages().filter(img => img.id !== id);
+        saveImages(images);
+        renderImages();
+        showToast('Image supprimée');
+    });
+}
+
+function renderImages() {
+    const images = getImages();
+    const grid = document.getElementById('image-grid');
+    const empty = document.getElementById('images-empty');
+    const offreFilter = document.getElementById('image-offre-select').value;
+
+    const filtered = offreFilter ? images.filter(img => img.offreId === offreFilter) : images;
+
+    if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+    empty.style.display = 'none';
+
+    const offres = getOffres();
+    grid.innerHTML = filtered.map(img => {
+        const offre = img.offreId ? offres.find(o => o.id === img.offreId) : null;
+        const offreLabel = offre ? `${offre.propriete} - ${offre.localisation}` : 'Non associée';
+        return `
+        <div class="image-card">
+            <button class="delete-img" onclick="deleteImage('${img.id}')" title="Supprimer">&times;</button>
+            <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+            <div class="image-info">
+                <div class="name" title="${escapeHtml(img.name)}">${escapeHtml(img.name)}</div>
+                <div class="size">${formatSize(img.originalSize)} &rarr; ${formatSize(img.compressedSize)}</div>
+                <div class="size">${img.width}x${img.height}px</div>
+                <div class="size" style="color:#1a237e;">${escapeHtml(offreLabel)}</div>
+            </div>
+        </div>
+    `}).join('');
+}
+
+function loadImageOffreSelect() {
+    const select = document.getElementById('image-offre-select');
+    const current = select.value;
+    const offres = getOffres().filter(o => o.propriete === 'terrain');
+    select.innerHTML = '<option value="">-- Images générales (non associées) --</option>' +
+        offres.map(o => `<option value="${o.id}">${escapeHtml(o.localisation)} - ${formatPrix(o.prix)}</option>`).join('');
+    select.value = current;
+}
+document.getElementById('image-offre-select').addEventListener('change', renderImages);
+
+// ===================== SECURITY =====================
+function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// ===================== INIT =====================
+renderOffres();
+renderNotifications();
+renderImages();
+</script>
+</body>
+</html>
