@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>SEO Dashboard — Analyse Google Search Console</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #1a202c;
+            padding: 24px;
+        }
+        h1 { font-size: 24px; margin-bottom: 8px; }
+        .subtitle { color: #718096; margin-bottom: 24px; font-size: 14px; }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 640px) { .upload-grid { grid-template-columns: 1fr; } }
+
+        .upload-box {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+        .upload-box.loaded { border-color: #48bb78; background: #f0fff4; }
+        .upload-box label { font-weight: 600; display: block; margin-bottom: 8px; }
+        .upload-box .hint { font-size: 12px; color: #718096; margin-bottom: 12px; }
+        .upload-box .status { font-size: 13px; margin-top: 8px; color: #2d3748; }
+        input[type=file] { width: 100%; font-size: 13px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stat {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .stat .label { font-size: 12px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat .value { font-size: 28px; font-weight: 700; color: #2b6cb0; margin-top: 4px; }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 16px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 500;
+            color: #718096;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: #2d3748; }
+        .tab.active { color: #2b6cb0; border-bottom-color: #2b6cb0; }
+        .tab .badge {
+            display: inline-block;
+            background: #edf2f7;
+            color: #4a5568;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 6px;
+        }
+        .tab.active .badge { background: #bee3f8; color: #2b6cb0; }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .controls input[type=text] {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .controls select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        thead th {
+            text-align: left;
+            padding: 10px 12px;
+            background: #f7fafc;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 600;
+            color: #4a5568;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        thead th:hover { background: #edf2f7; }
+        thead th.sort-asc::after { content: " \2191"; color: #2b6cb0; }
+        thead th.sort-desc::after { content: " \2193"; color: #2b6cb0; }
+        tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #edf2f7;
+        }
+        tbody tr:hover { background: #f7fafc; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .pos-top3 { color: #22543d; font-weight: 600; }
+        .pos-top10 { color: #2c5282; font-weight: 500; }
+        .pos-top20 { color: #744210; }
+        .delta-up { color: #22543d; font-weight: 600; }
+        .delta-down { color: #c53030; font-weight: 600; }
+        .delta-new { color: #2b6cb0; font-weight: 600; }
+        .delta-same { color: #718096; }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+        }
+
+        details {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #4a5568;
+        }
+        details summary { cursor: pointer; color: #2b6cb0; }
+        details p, details ol { margin-top: 8px; line-height: 1.6; }
+        details ol { padding-left: 20px; }
+
+        .pagination {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
+            align-items: center;
+        }
+        .pagination button {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination span { font-size: 13px; color: #4a5568; }
+    </style>
+</head>
+<body>
+
+<h1>SEO Dashboard</h1>
+<p class="subtitle">Analyse des performances Google Search Console — filtres Top 3 / Top 10 / Top 20 et détection des nouveaux arrivants.</p>
+
+<div class="card">
+    <h3 style="margin-bottom: 12px;">1. Importer vos exports CSV</h3>
+    <div class="upload-grid">
+        <div class="upload-box" id="box-current">
+            <label>Période actuelle *</label>
+            <div class="hint">Ex : 28 derniers jours — fichier <code>Queries.csv</code> exporté depuis GSC</div>
+            <input type="file" id="file-current" accept=".csv">
+            <div class="status" id="status-current">Aucun fichier chargé</div>
+        </div>
+        <div class="upload-box" id="box-previous">
+            <label>Période précédente (optionnel)</label>
+            <div class="hint">Pour détecter les nouveaux arrivants en Top 3 / Top 10</div>
+            <input type="file" id="file-previous" accept=".csv">
+            <div class="status" id="status-previous">Aucun fichier chargé</div>
+        </div>
+    </div>
+    <details>
+        <summary>Comment exporter depuis Google Search Console ?</summary>
+        <ol>
+            <li>Ouvrez <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Google Search Console</a></li>
+            <li>Allez dans <strong>Performance</strong> &gt; <strong>Résultats de recherche</strong></li>
+            <li>Sélectionnez la période (ex : 28 derniers jours)</li>
+            <li>Cliquez sur <strong>Exporter</strong> en haut à droite &gt; <strong>Télécharger au format CSV</strong></li>
+            <li>Dans le ZIP, utilisez le fichier <code>Queries.csv</code></li>
+            <li>Pour la période précédente, refaites la même chose sur la période antérieure</li>
+        </ol>
+    </details>
+</div>
+
+<div id="dashboard" style="display:none">
+    <div class="stats-grid" id="stats"></div>
+
+    <div class="card">
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-tab="all">Tous <span class="badge" id="badge-all">0</span></button>
+            <button class="tab" data-tab="top3">Top 3 <span class="badge" id="badge-top3">0</span></button>
+            <button class="tab" data-tab="top10">Top 10 <span class="badge" id="badge-top10">0</span></button>
+            <button class="tab" data-tab="top20">Top 20 <span class="badge" id="badge-top20">0</span></button>
+            <button class="tab" data-tab="new-top3">Nouveaux en Top 3 <span class="badge" id="badge-new-top3">0</span></button>
+            <button class="tab" data-tab="new-top10">Nouveaux en Top 10 <span class="badge" id="badge-new-top10">0</span></button>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="search" placeholder="Rechercher un mot-clé...">
+            <select id="page-size">
+                <option value="25">25 par page</option>
+                <option value="50" selected>50 par page</option>
+                <option value="100">100 par page</option>
+                <option value="500">500 par page</option>
+            </select>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table id="results">
+                <thead>
+                    <tr>
+                        <th data-sort="query">Mot-clé</th>
+                        <th data-sort="clicks" class="num">Clics</th>
+                        <th data-sort="impressions" class="num">Impressions</th>
+                        <th data-sort="ctr" class="num">CTR</th>
+                        <th data-sort="position" class="num sort-asc">Position</th>
+                        <th data-sort="prevPosition" class="num">Position prec.</th>
+                        <th data-sort="delta" class="num">Evolution</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const state = {
+        current: [],
+        previous: [],
+        merged: [],
+        tab: 'all',
+        search: '',
+        sortKey: 'position',
+        sortDir: 'asc',
+        page: 1,
+        pageSize: 50,
+    };
+
+    function parseCSV(text) {
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length);
+        if (!lines.length) return [];
+        const rows = lines.map(parseLine);
+        const header = rows[0].map(h => h.trim().toLowerCase());
+        const idx = {
+            query: header.findIndex(h => /requete|requête|query|top queries|recherche/.test(h)),
+            clicks: header.findIndex(h => /clics|clicks/.test(h)),
+            impressions: header.findIndex(h => /impressions/.test(h)),
+            ctr: header.findIndex(h => /ctr/.test(h)),
+            position: header.findIndex(h => /position/.test(h)),
+        };
+        if (idx.query === -1) idx.query = 0;
+        return rows.slice(1).map(r => ({
+            query: (r[idx.query] || '').trim(),
+            clicks: parseNum(r[idx.clicks]),
+            impressions: parseNum(r[idx.impressions]),
+            ctr: parsePercent(r[idx.ctr]),
+            position: parseNum(r[idx.position]),
+        })).filter(r => r.query && !isNaN(r.position));
+    }
+
+    function parseLine(line) {
+        const out = [];
+        let cur = '';
+        let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === '"') {
+                if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+                else inQ = !inQ;
+            } else if ((c === ',' || c === ';' || c === '\t') && !inQ) {
+                out.push(cur); cur = '';
+            } else { cur += c; }
+        }
+        out.push(cur);
+        return out;
+    }
+
+    function parseNum(v) {
+        if (v == null) return NaN;
+        const s = String(v).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.\-]/g, '');
+        return s === '' ? NaN : parseFloat(s);
+    }
+    function parsePercent(v) {
+        if (v == null) return NaN;
+        const s = String(v).replace(/\s/g, '').replace(',', '.');
+        const n = parseFloat(s.replace(/[^0-9.\-]/g, ''));
+        return s.includes('%') ? n : n * 100;
+    }
+
+    function merge() {
+        const prevMap = new Map(state.previous.map(r => [r.query.toLowerCase(), r]));
+        state.merged = state.current.map(r => {
+            const prev = prevMap.get(r.query.toLowerCase());
+            const prevPos = prev ? prev.position : null;
+            let delta = null;
+            if (prev == null) delta = 'new';
+            else delta = prev.position - r.position;
+            return { ...r, prevPosition: prevPos, delta };
+        });
+    }
+
+    function filterByTab(rows) {
+        switch (state.tab) {
+            case 'top3': return rows.filter(r => r.position <= 3);
+            case 'top10': return rows.filter(r => r.position <= 10);
+            case 'top20': return rows.filter(r => r.position <= 20);
+            case 'new-top3': return rows.filter(r => r.position <= 3 && (r.prevPosition == null || r.prevPosition > 3));
+            case 'new-top10': return rows.filter(r => r.position <= 10 && (r.prevPosition == null || r.prevPosition > 10));
+            default: return rows;
+        }
+    }
+
+    function render() {
+        if (!state.current.length) return;
+        document.getElementById('dashboard').style.display = 'block';
+
+        document.getElementById('badge-all').textContent = state.merged.length;
+        document.getElementById('badge-top3').textContent = state.merged.filter(r => r.position <= 3).length;
+        document.getElementById('badge-top10').textContent = state.merged.filter(r => r.position <= 10).length;
+        document.getElementById('badge-top20').textContent = state.merged.filter(r => r.position <= 20).length;
+        document.getElementById('badge-new-top3').textContent = state.merged.filter(r => r.position <= 3 && (r.prevPosition == null || r.prevPosition > 3)).length;
+        document.getElementById('badge-new-top10').textContent = state.merged.filter(r => r.position <= 10 && (r.prevPosition == null || r.prevPosition > 10)).length;
+
+        const totalClicks = state.merged.reduce((s, r) => s + (r.clicks || 0), 0);
+        const totalImpr = state.merged.reduce((s, r) => s + (r.impressions || 0), 0);
+        const avgCtr = totalImpr > 0 ? (totalClicks / totalImpr) * 100 : 0;
+        const avgPos = state.merged.length ? state.merged.reduce((s, r) => s + r.position, 0) / state.merged.length : 0;
+
+        document.getElementById('stats').innerHTML = `
+            <div class="stat"><div class="label">Mots-cles</div><div class="value">${state.merged.length.toLocaleString('fr')}</div></div>
+            <div class="stat"><div class="label">Clics totaux</div><div class="value">${totalClicks.toLocaleString('fr')}</div></div>
+            <div class="stat"><div class="label">Impressions</div><div class="value">${totalImpr.toLocaleString('fr')}</div></div>
+            <div class="stat"><div class="label">CTR moyen</div><div class="value">${avgCtr.toFixed(2)}%</div></div>
+            <div class="stat"><div class="label">Position moy.</div><div class="value">${avgPos.toFixed(1)}</div></div>
+        `;
+
+        let rows = filterByTab(state.merged);
+        if (state.search) {
+            const q = state.search.toLowerCase();
+            rows = rows.filter(r => r.query.toLowerCase().includes(q));
+        }
+
+        rows.sort((a, b) => {
+            let va = a[state.sortKey], vb = b[state.sortKey];
+            if (state.sortKey === 'query') {
+                va = String(va || '').toLowerCase();
+                vb = String(vb || '').toLowerCase();
+                return state.sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+            }
+            if (state.sortKey === 'delta') {
+                const rank = v => v === 'new' ? -Infinity : (v == null ? -Infinity : v);
+                va = rank(va); vb = rank(vb);
+            }
+            if (va == null || isNaN(va)) va = state.sortDir === 'asc' ? Infinity : -Infinity;
+            if (vb == null || isNaN(vb)) vb = state.sortDir === 'asc' ? Infinity : -Infinity;
+            return state.sortDir === 'asc' ? va - vb : vb - va;
+        });
+
+        document.querySelectorAll('thead th').forEach(th => {
+            th.classList.remove('sort-asc', 'sort-desc');
+            if (th.dataset.sort === state.sortKey) th.classList.add(state.sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+        });
+
+        const totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+        if (state.page > totalPages) state.page = totalPages;
+        const start = (state.page - 1) * state.pageSize;
+        const pageRows = rows.slice(start, start + state.pageSize);
+
+        const tbody = document.getElementById('tbody');
+        if (!pageRows.length) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty">Aucun mot-cle pour ce filtre</td></tr>`;
+        } else {
+            tbody.innerHTML = pageRows.map(r => {
+                const posCls = r.position <= 3 ? 'pos-top3' : r.position <= 10 ? 'pos-top10' : r.position <= 20 ? 'pos-top20' : '';
+                let deltaHtml;
+                if (r.delta === 'new') deltaHtml = '<span class="delta-new">Nouveau</span>';
+                else if (r.delta == null) deltaHtml = '<span class="delta-same">-</span>';
+                else if (r.delta > 0.1) deltaHtml = `<span class="delta-up">+${r.delta.toFixed(1)}</span>`;
+                else if (r.delta < -0.1) deltaHtml = `<span class="delta-down">${r.delta.toFixed(1)}</span>`;
+                else deltaHtml = '<span class="delta-same">=</span>';
+                return `<tr>
+                    <td>${escapeHtml(r.query)}</td>
+                    <td class="num">${(r.clicks||0).toLocaleString('fr')}</td>
+                    <td class="num">${(r.impressions||0).toLocaleString('fr')}</td>
+                    <td class="num">${isNaN(r.ctr) ? '-' : r.ctr.toFixed(2)+'%'}</td>
+                    <td class="num ${posCls}">${r.position.toFixed(1)}</td>
+                    <td class="num">${r.prevPosition == null ? '-' : r.prevPosition.toFixed(1)}</td>
+                    <td class="num">${deltaHtml}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        const pag = document.getElementById('pagination');
+        if (rows.length > state.pageSize) {
+            pag.innerHTML = `
+                <button id="prev" ${state.page === 1 ? 'disabled' : ''}>Precedent</button>
+                <span>Page ${state.page} / ${totalPages} &mdash; ${rows.length.toLocaleString('fr')} resultats</span>
+                <button id="next" ${state.page === totalPages ? 'disabled' : ''}>Suivant</button>
+            `;
+            document.getElementById('prev').onclick = () => { state.page--; render(); };
+            document.getElementById('next').onclick = () => { state.page++; render(); };
+        } else {
+            pag.innerHTML = `<span>${rows.length.toLocaleString('fr')} resultat${rows.length > 1 ? 's' : ''}</span>`;
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function handleFile(input, which) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            try {
+                const rows = parseCSV(e.target.result);
+                state[which] = rows;
+                document.getElementById('box-' + which).classList.add('loaded');
+                document.getElementById('status-' + which).textContent = `${rows.length} mots-cles charges (${file.name})`;
+                merge();
+                state.page = 1;
+                render();
+            } catch (err) {
+                document.getElementById('status-' + which).textContent = 'Erreur : ' + err.message;
+            }
+        };
+        reader.readAsText(file, 'utf-8');
+    }
+
+    document.getElementById('file-current').addEventListener('change', e => handleFile(e.target, 'current'));
+    document.getElementById('file-previous').addEventListener('change', e => handleFile(e.target, 'previous'));
+
+    document.querySelectorAll('.tab').forEach(t => {
+        t.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+            t.classList.add('active');
+            state.tab = t.dataset.tab;
+            state.page = 1;
+            render();
+        });
+    });
+
+    document.getElementById('search').addEventListener('input', e => {
+        state.search = e.target.value;
+        state.page = 1;
+        render();
+    });
+
+    document.getElementById('page-size').addEventListener('change', e => {
+        state.pageSize = parseInt(e.target.value, 10);
+        state.page = 1;
+        render();
+    });
+
+    document.querySelectorAll('thead th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+            const key = th.dataset.sort;
+            if (state.sortKey === key) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            else { state.sortKey = key; state.sortDir = key === 'query' || key === 'position' ? 'asc' : 'desc'; }
+            render();
+        });
+    });
+})();
+</script>
+
+</body>
+</html>
